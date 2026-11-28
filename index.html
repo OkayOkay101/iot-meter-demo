@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Meter Warehouse Automation — Tanatep Promtee</title>
+<style>
+:root{--ink:#17202e;--mute:#5d6878;--line:#e2e6ee;--bg:#f7f8fb;--card:#fff;--accent:#2563eb;--soft:#eaf1ff;--ok:#15803d;--app:#0f766e}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font:16px/1.65 "Segoe UI","Leelawadee UI",Thonburi,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1180px;margin:auto;padding:0 20px}
+header{position:sticky;top:0;z-index:20;background:#fffffff2;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;height:56px;gap:12px}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.hero{padding:64px 0 40px}
+h1{font-size:clamp(28px,4.5vw,46px);line-height:1.3;max-width:20em}
+.hero p{color:var(--mute);max-width:44em;margin:14px 0 22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips span{background:var(--soft);color:#1e429f;border-radius:99px;padding:3px 12px;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-bottom:48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h2{font-size:18px;margin-bottom:6px}.card p{color:var(--mute);font-size:15px}
+#demo{padding:24px 0 48px;scroll-margin-top:56px}
+.badge{display:inline-block;background:#fef3c7;color:#854d0e;border-radius:6px;padding:3px 10px;font-size:13px;margin:6px 0 14px}
+.phases{display:flex;gap:6px;overflow-x:auto;list-style:none;padding-bottom:8px}
+.phases button{white-space:nowrap;font-size:13px;padding:4px 10px}
+.phases button.done{color:var(--ok)}.phases button.now{background:var(--accent);border-color:var(--accent);color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
+.controls select{font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#status{margin-left:auto;color:var(--mute);font-size:14px}
+.stage{display:grid;grid-template-columns:340px 1fr;gap:14px}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.bar{padding:9px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px;background:#fbfcfe}
+#flow{list-style:none;height:520px;overflow-y:auto;padding:10px}
+#flow li{display:flex;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:13.5px;line-height:1.45}
+#flow li b{color:var(--mute);font-weight:400;min-width:1.6em}
+#flow li.done{opacity:.55}#flow li.done::after{content:"✓";margin-left:auto;color:var(--ok)}
+#flow li.now{border-color:var(--accent);background:var(--soft);box-shadow:inset 4px 0 var(--accent)}
+#app{position:relative;height:520px;overflow:auto;pointer-events:none;font-size:14px}
+.screen{display:none;padding:18px;min-width:520px;animation:in .35s}
+.screen.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.screen h3{color:var(--app);margin-bottom:12px;font-size:17px}
+table{width:100%;border-collapse:collapse;margin-bottom:12px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left}th{background:#f0fdfa}
+tr.hit{background:#fef9c3}
+.field{display:block;margin-bottom:10px}.field small{display:block;color:var(--mute)}
+.box{display:block;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;min-height:36px;background:#fff}
+.box.typing{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.ab{display:inline-block;background:var(--app);color:#fff;border-radius:6px;padding:7px 18px;margin:4px 6px 4px 0}
+.ab.alt{background:#fff;color:var(--app);border:1px solid var(--app)}
+.pressed{transform:scale(.93);filter:brightness(1.25);outline:3px solid #f59e0b}
+.picked{background:#ccfbf1!important;color:#115e59!important;font-weight:600}
+[data-show]{visibility:hidden}[data-show].shown{visibility:visible;animation:in .35s}
+.login{max-width:300px;margin:30px auto}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}.tile strong{display:block;font-size:26px;color:var(--app)}
+.code{font-family:Consolas,monospace;font-size:13px;background:#f1f5f9;border-radius:8px;padding:10px;margin-bottom:12px;overflow-wrap:anywhere}
+#cursor{position:absolute;left:0;top:0;width:22px;height:22px;z-index:5;transition:transform var(--move,.55s) cubic-bezier(.4,0,.2,1)}
+.ripple{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;border:2px solid #f59e0b;animation:rip .5s forwards;z-index:4}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.progress{height:5px;background:var(--line);border-radius:9px;margin-top:12px;overflow:hidden}
+#fill{height:100%;width:0;background:var(--accent);transition:width .3s}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:860px){.cards,.stage{grid-template-columns:1fr}#flow{height:160px}#app{height:480px}#status{margin-left:0;width:100%}}
+@media(max-width:600px){.screen{min-width:0;padding:12px}.cols,.tiles{grid-template-columns:1fr}th,td{padding:5px 6px;font-size:12.5px;overflow-wrap:anywhere}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><strong>MeterFlow</strong><button id="btn-lang" type="button">EN</button></div></header>
+<main class="wrap">
+<section class="hero">
+  <h1 data-i="hero.title"></h1>
+  <p data-i="hero.sub"></p>
+  <a class="btn primary" href="#demo" data-i="hero.cta"></a>
+  <div class="chips"><span>Power Automate</span><span>Google Sheets</span><span>Google Apps Script</span><span>JSON</span><span>Python</span><span>UI Automation</span></div>
+</section>
+<section class="cards">
+  <article class="card"><h2 data-i="p.h"></h2><p data-i="p.t"></p></article>
+  <article class="card"><h2 data-i="s.h"></h2><p data-i="s.t"></p></article>
+  <article class="card"><h2 data-i="r.h"></h2><p data-i="r.t"></p></article>
+</section>
+
+<section id="demo">
+  <h2 data-i="demo.h"></h2>
+  <span class="badge" data-i="sim.badge"></span>
+  <ol class="phases" id="phases"></ol>
+  <div class="controls">
+    <button type="button" class="primary" id="btn-play"></button>
+    <button type="button" id="btn-step" data-i="c.step"></button>
+    <button type="button" id="btn-skip" data-i="c.skip"></button>
+    <button type="button" id="btn-restart" data-i="c.restart"></button>
+    <label><span data-i="c.speed"></span> <select id="btn-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+    <span id="status" aria-live="polite"></span>
+  </div>
+  <div class="stage">
+    <div class="pane"><div class="bar" data-i="flow.h"></div><ol id="flow"></ol></div>
+    <div class="pane"><div class="bar" data-i="app.h"></div>
+    <div id="app" aria-hidden="true">
+      <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 12h-7l-3.5 7z" fill="#111" stroke="#fff" stroke-width="1.5"/></svg>
+
+      <div class="screen" id="s-sheet">
+        <h3 data-i="sh.h"></h3>
+        <table><thead><tr><th data-i="f.request"></th><th data-i="f.meter"></th><th data-i="f.date"></th></tr></thead><tbody id="sheet-body"></tbody></table>
+        <span class="ab" data-t="get">GET JSON</span>
+        <div class="code" data-show data-t="json"></div>
+      </div>
+
+      <div class="screen" id="s-login"><div class="login">
+        <h3 data-i="lg.h"></h3>
+        <div class="field"><small data-i="f.user"></small><span class="box" data-t="user" data-v></span></div>
+        <div class="field"><small data-i="f.pass"></small><span class="box" data-t="pass" data-v></span></div>
+        <span class="ab" data-t="signin" data-i="b.signin"></span>
+      </div></div>
+
+      <div class="screen" id="s-home">
+        <h3 data-i="hm.h"></h3>
+        <span class="ab alt" data-t="menu" data-i="b.menu"></span>
+        <div class="tiles" data-show data-t="tiles">
+          <div class="tile" data-t="tile-new"><span data-i="tl.new"></span><strong>3</strong></div>
+          <div class="tile"><span data-i="tl.change"></span><strong>0</strong></div>
+          <div class="tile"><span data-i="tl.remove"></span><strong>0</strong></div>
+        </div>
+      </div>
+
+      <div class="screen" id="s-search">
+        <h3 data-i="sr.h"></h3>
+        <div class="field"><small data-i="f.request"></small><span class="box" data-t="search" data-v></span></div>
+        <div data-show data-t="result"><table><thead><tr><th data-i="f.request"></th><th data-i="f.customer"></th><th data-i="f.detail"></th></tr></thead>
+        <tbody><tr><td data-t="res-id" data-v></td><td data-i="v.customer"></td><td><span class="ab" data-t="openreq" data-i="b.open"></span></td></tr></tbody></table></div>
+      </div>
+
+      <div class="screen" id="s-approve">
+        <h3 data-i="ap.h"></h3>
+        <div class="field"><small data-i="f.request"></small><span class="box" data-t="ap-id" data-v></span></div>
+        <span class="ab alt" data-t="yes" data-i="b.yes"></span><span class="ab alt" data-i="b.no"></span>
+        <div class="field"><small data-i="f.note"></small><span class="box" data-t="note" data-v></span></div>
+        <span class="ab" data-t="save1" data-i="b.save"></span>
+        <p data-show data-t="ok1" style="color:var(--ok)" data-i="v.approved"></p>
+      </div>
+
+      <div class="screen" id="s-workers">
+        <h3 data-i="wk.h"></h3>
+        <div class="cols">
+          <div class="field"><small data-i="f.group"></small><span class="box" data-t="group" data-v></span></div>
+          <div class="field"><small data-i="f.worker"></small><span class="box" data-t="worker" data-v></span></div>
+          <div class="field"><small data-i="f.date"></small><span class="box" data-t="date" data-v></span></div>
+          <div class="field"><small data-i="f.time"></small><span class="box" data-t="time" data-v></span></div>
+        </div>
+        <span class="ab alt" data-t="add" data-i="b.add"></span>
+        <table data-show data-t="crew"><thead><tr><th data-i="f.group"></th><th data-i="f.worker"></th></tr></thead><tbody><tr><td data-i="v.group"></td><td data-i="v.worker"></td></tr></tbody></table>
+        <span class="ab" data-t="save2" data-i="b.save"></span>
+      </div>
+
+      <div class="screen" id="s-equip">
+        <h3 data-i="eq.h"></h3>
+        <span class="ab alt" data-t="kit" data-i="b.kit"></span>
+        <table data-show data-t="materials"><thead><tr><th data-i="f.item"></th><th data-i="f.qty"></th></tr></thead><tbody>
+          <tr><td data-i="m.meter"></td><td>1</td></tr><tr><td data-i="m.plate"></td><td>1</td></tr><tr><td data-i="m.seal"></td><td>2</td></tr><tr><td data-i="m.cable"></td><td>14</td></tr></tbody></table>
+        <div class="field"><small data-i="f.meter"></small><span class="box" data-t="meter" data-v></span></div>
+        <span class="ab alt" data-t="find" data-i="b.find"></span><span class="ab" data-t="save3" data-i="b.save"></span>
+        <p data-show data-t="ok3" style="color:var(--ok)" data-i="v.saved"></p>
+      </div>
+
+      <div class="screen" id="s-loop">
+        <h3 data-i="lp.h"></h3>
+        <table><thead><tr><th data-i="f.request"></th><th data-i="f.meter"></th><th data-i="f.state"></th></tr></thead><tbody id="loop-body"></tbody></table>
+        <span class="ab" data-t="next" data-i="b.next"></span>
+      </div>
+
+      <div class="screen" id="s-summary">
+        <h3 data-i="sm.h"></h3>
+        <table><thead><tr><th data-i="f.request"></th><th data-i="f.meter"></th><th data-i="f.state"></th></tr></thead><tbody id="sum-body"></tbody></table>
+        <p data-i="sm.t"></p>
+      </div>
+    </div></div>
+  </div>
+  <div class="progress"><div id="fill"></div></div>
+</section>
+</main>
+<footer><div class="wrap"><p><span data-i="foot.by"></span> <strong>ธณาเทพ พรมที / Tanatep Promtee</strong></p><p data-i="foot.note"></p></div></footer>
+
+<script id="engine">
+// All data below is invented for this demo.
+const ROWS = [
+  {request:'DEMO-0001', meter:'SIM-900101', date:'06/05/2026', time:'09:00'},
+  {request:'DEMO-0002', meter:'SIM-900102', date:'06/05/2026', time:'10:30'},
+  {request:'DEMO-0003', meter:'SIM-900103', date:'07/05/2026', time:'13:00'}
+];
+const PHASES = ['read','login','open','fill','approve','workers','equipment','loop','summary'];
+
+const T = {
+ 'hero.title':['ระบบคลังมิเตอร์อัจฉริยะ IoT ด้วย Power Automate','Smart IoT Meter Warehouse with Power Automate'],
+ 'hero.sub':['โปรเจกต์ที่ให้ flow อัตโนมัติอ่านข้อมูลจาก Google Sheets แล้วกรอกลงระบบคำร้องบนเว็บทีละรายการ หน้านี้จำลองขั้นตอนนั้นให้ดูด้วยข้อมูลสมมติ','A project where an automated flow reads rows from Google Sheets and enters them into a web request system one by one. This page replays that process with made-up data.'],
+ 'hero.cta':['ดูเดโม','Watch the demo'],
+ 'p.h':['งานที่ต้องทำ','The task'],
+ 'p.t':['แต่ละคำร้องต้องเข้าระบบ ค้นหาคำร้อง อนุมัติ กรอกผู้ปฏิบัติงาน วันนัด และอุปกรณ์ที่ติดตั้ง แล้วทำแบบเดียวกันกับคำร้องถัดไป','Each request means signing in, finding it, approving it, entering the crew, appointment and installed equipment, then repeating for the next one.'],
+ 's.h':['วิธีแก้','The approach'],
+ 's.t':['Power Automate ดึงข้อมูลจาก Google Sheets ผ่านเว็บเซอร์วิส แปลง JSON แล้วควบคุมหน้าเว็บ ทั้งคลิก พิมพ์ และตรวจเงื่อนไข','Power Automate pulls Google Sheets data through a web service, parses the JSON, then drives the web UI: clicking, typing and checking conditions.'],
+ 'r.h':['ผลลัพธ์','The outcome'],
+ 'r.t':['flow กรอกข้อมูลตามขั้นตอน และวนลูปต่อจนข้อมูลใน Google Sheets หมด','The flow works through every step and loops until there are no more rows in the sheet.'],
+ 'demo.h':['เดโมการทำงาน','Workflow demo'],
+ 'sim.badge':['การจำลอง: ข้อมูลและหน้าจอทั้งหมดเป็นของสมมติ ไม่ได้เชื่อมต่อระบบจริง','Simulation: all data and screens are fictional. Nothing connects to a real system.'],
+ 'flow.h':['⚙ Flow (แบบ Power Automate)','⚙ Flow (Power Automate style)'],
+ 'app.h':['🖥 ระบบงานบริการตัวอย่าง','🖥 Sample service system'],
+ 'c.play':['▶ เล่น','▶ Play'],'c.pause':['⏸ หยุด','⏸ Pause'],'c.step':['ทีละขั้น','Step'],'c.skip':['ข้ามช่วง ⏭','Skip phase ⏭'],'c.restart':['↺ เล่นใหม่','↺ Restart'],'c.speed':['ความเร็ว','Speed'],'c.row':['แถว','Row'],'c.fast':['เล่นเร็ว','fast'],'c.done':['จบเดโม','Demo complete'],
+ 'ph.read':['อ่าน Sheets','Read Sheets'],'ph.login':['ล็อกอิน','Sign in'],'ph.open':['เปิดคำร้อง','Open requests'],'ph.fill':['กรอกข้อมูล','Fill data'],'ph.approve':['อนุมัติ','Approve'],'ph.workers':['ผู้ปฏิบัติงาน','Crew'],'ph.equipment':['อุปกรณ์','Equipment'],'ph.loop':['วนลูป','Loop'],'ph.summary':['สรุปผล','Summary'],
+ 'a.fetch':['เรียกใช้บริการเว็บ: ดึงข้อมูลจาก Google Sheets','Invoke web service: get Google Sheets data'],
+ 'a.parse':['แปลง JSON เป็นออบเจกต์ที่กำหนดเอง','Convert JSON to custom object'],
+ 'a.browser':['เปิดเบราว์เซอร์ไปที่หน้าลงชื่อเข้าใช้','Launch browser at the sign-in page'],
+ 'a.creds':['เติมฟิลด์ผู้ใช้และรหัสผ่าน','Populate user and password fields'],
+ 'a.signin':['คลิกองค์ประกอบ UI: เข้าสู่ระบบ','Click UI element: Sign in'],
+ 'a.menu':['คลิกเมนูคำร้อง','Click the requests menu'],
+ 'a.tile':['รอเนื้อหาหน้า แล้วคลิกงานติดตั้งใหม่','Wait for content, then click new installations'],
+ 'a.vars':['ลูปแต่ละแถว: ตั้งค่าตัวแปร RequestID, MeterID, DateID','For each row: set RequestID, MeterID, DateID'],
+ 'a.search':['เติมช่องค้นหาด้วย RequestID','Fill the search box with RequestID'],
+ 'a.openreq':['คลิกดูรายละเอียดคำร้อง','Click to open the request'],
+ 'a.yes':['คลิกตัวเลือก “อนุมัติ”','Click the “Approve” option'],
+ 'a.save1':['คลิกปุ่มบันทึก แล้วรอหน้าถัดไป','Click Save and wait for the next page'],
+ 'a.crew':['เลือกกลุ่มและผู้ปฏิบัติงาน','Select crew group and worker'],
+ 'a.python':['เรียกใช้ Python แปลงเดือน แล้วกรอกวันและเวลานัด','Run Python for the month, then enter date and time'],
+ 'a.save2':['บันทึกข้อมูลผู้ปฏิบัติงาน','Save crew details'],
+ 'a.kit':['เลือกชุดอุปกรณ์ที่ติดตั้ง','Select the installation kit'],
+ 'a.meter':['กรอกเลขมิเตอร์ (MeterID) แล้วค้นหา','Enter MeterID and search'],
+ 'a.save3':['บันทึกข้อมูลอุปกรณ์','Save equipment details'],
+ 'a.next':['ตรวจว่ายังมีข้อมูล แล้ววนกลับไปแถวถัดไป','Check for more rows and loop back'],
+ 'a.end':['จบลูป: ไม่มีข้อมูลเหลือ','End loop: no rows left'],
+ 'sh.h':['ข้อมูลต้นทาง (Google Sheets จำลอง)','Source data (mock Google Sheets)'],
+ 'lg.h':['ลงชื่อเข้าใช้','Sign in'],'hm.h':['หน้าหลัก','Home'],'sr.h':['ค้นหาคำร้อง','Find a request'],'ap.h':['อนุมัติคำร้อง','Approve request'],'wk.h':['ผู้ปฏิบัติงานและนัดหมาย','Crew and appointment'],'eq.h':['อุปกรณ์ที่ติดตั้ง','Installed equipment'],'lp.h':['รายการถัดไป','Next item'],'sm.h':['✅ ดำเนินการครบทุกแถว','✅ All rows processed'],
+ 'sm.t':['ข้อมูลสมมติครบ 3 รายการ กด “เล่นใหม่” เพื่อดูอีกรอบ','All 3 sample rows are done. Press “Restart” to watch again.'],
+ 'f.request':['เลขคำร้อง','Request no.'],'f.meter':['เลขมิเตอร์','Meter no.'],'f.date':['วันนัด','Date'],'f.time':['เวลา','Time'],'f.user':['ชื่อผู้ใช้','User'],'f.pass':['รหัสผ่าน (ภาพจำลอง)','Password (mock)'],'f.customer':['ผู้ขอใช้บริการ','Customer'],'f.detail':['รายละเอียด','Details'],'f.note':['หมายเหตุ','Note'],'f.group':['กลุ่ม','Group'],'f.worker':['ผู้ปฏิบัติงาน','Worker'],'f.item':['รายการวัสดุ','Material'],'f.qty':['จำนวน','Qty'],'f.state':['สถานะ','Status'],
+ 'b.signin':['เข้าสู่ระบบ','Sign in'],'b.menu':['☰ คำร้องขอใช้บริการ','☰ Service requests'],'b.open':['เปิด','Open'],'b.yes':['อนุมัติ','Approve'],'b.no':['ไม่อนุมัติ','Reject'],'b.save':['บันทึก','Save'],'b.add':['+ เพิ่มผู้ปฏิบัติงาน','+ Add worker'],'b.kit':['เลือกชุดอุปกรณ์','Choose kit'],'b.find':['ค้นหามิเตอร์','Find meter'],'b.next':['แถวถัดไป →','Next row →'],
+ 'tl.new':['ติดตั้งมิเตอร์ใหม่','New installations'],'tl.change':['เปลี่ยนมิเตอร์','Replacements'],'tl.remove':['ถอดมิเตอร์','Removals'],
+ 'v.customer':['ลูกค้าตัวอย่าง','Sample customer'],'v.group':['ทีมตัวอย่าง A','Sample team A'],'v.worker':['ช่างตัวอย่าง 1','Sample technician 1'],'v.approved':['✔ อนุมัติแล้ว','✔ Approved'],'v.saved':['✔ บันทึกแล้ว','✔ Saved'],'v.done':['✔ เสร็จแล้ว','✔ Done'],'v.wait':['รอดำเนินการ','Waiting'],
+ 'm.meter':['มิเตอร์ 3 เฟส','3-phase meter'],'m.plate':['แผ่นติดตั้งมิเตอร์','Meter plate'],'m.seal':['ซีลนิรภัย','Security seal'],'m.cable':['สายไฟ (เมตร)','Cable (m)'],
+ 'foot.by':['จัดทำโดย','Built by'],'foot.note':['หน้าเว็บนี้เป็นการจำลองเพื่อแสดงผลงาน ข้อมูลทั้งหมดเป็นของสมมติ','This is a portfolio simulation. All data is fictional.']
+};
+const I18N = {th:{}, en:{}};
+for (const k in T) { I18N.th[k] = T[k][0]; I18N.en[k] = T[k][1]; }
+
+const screen = value => ({op:'screen', value});
+const click = id => ({op:'click', id});
+const type = (id, value) => ({op:'type', id, value});
+const set = (id, value, key) => ({op:'set', id, value, key});
+const show = id => ({op:'show', id});
+
+function buildScript(rows) {
+  const out = [];
+  const add = (phase, row, label, ...ops) =>
+    out.push({phase, row, label, ops, fast: row > 0 && phase !== 'summary'});
+  add('read', 0, 'a.fetch', screen('sheet'), click('get'));
+  add('read', 0, 'a.parse', set('json', JSON.stringify(rows.map(r => ({request:r.request, meter:r.meter})))), show('json'));
+  add('login', 0, 'a.browser', screen('login'));
+  add('login', 0, 'a.creds', type('user', 'demo.user'), type('pass', '••••••••'));
+  add('login', 0, 'a.signin', click('signin'));
+  add('open', 0, 'a.menu', screen('home'), click('menu'), show('tiles'));
+  add('open', 0, 'a.tile', click('tile-new'));
+  rows.forEach((r, i) => {
+    add('fill', i, 'a.vars', {op:'reset'}, screen('search'));
+    add('fill', i, 'a.search', type('search', r.request), set('res-id', r.request), show('result'));
+    add('fill', i, 'a.openreq', click('openreq'));
+    add('approve', i, 'a.yes', screen('approve'), set('ap-id', r.request), click('yes'));
+    add('approve', i, 'a.save1', click('save1'), show('ok1'));
+    add('workers', i, 'a.crew', screen('workers'), click('group'), set('group', '', 'v.group'), click('worker'), set('worker', '', 'v.worker'), click('add'), show('crew'));
+    add('workers', i, 'a.python', type('date', r.date), type('time', r.time));
+    add('workers', i, 'a.save2', click('save2'));
+    add('equipment', i, 'a.kit', screen('equip'), click('kit'), show('materials'));
+    add('equipment', i, 'a.meter', type('meter', r.meter), click('find'));
+    add('equipment', i, 'a.save3', click('save3'), show('ok3'));
+    add('loop', i, i < rows.length - 1 ? 'a.next' : 'a.end', {op:'table', value:i}, screen('loop'), click('next'));
+  });
+  add('summary', rows.length - 1, 'a.end', {op:'table', value:rows.length - 1}, screen('summary'));
+  return out;
+}
+</script>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const steps = buildScript(ROWS);
+const app = $('#app'), cursor = $('#cursor');
+const target = id => $(`[data-t="${id}"]`);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lang = 'th', pos = 0, playing = false, busy = false, run = 0, stepOnce = false, started = false, tableRow = -1;
+const tx = k => I18N[lang][k];
+const STOP = Symbol('stop');
+const speed = () => Number($('#btn-speed').value) * (steps[pos]?.fast ? 2.5 : 1);
+
+async function wait(ms, token) {
+  let left = ms / speed();
+  while (left > 0) {
+    await new Promise(r => setTimeout(r, 30));
+    if (token !== run) throw STOP;
+    if (playing || stepOnce) left -= 30;
+  }
+}
+function tables() {
+  const body = done => ROWS.map((r, i) => `<tr class="${i === done ? 'hit' : ''}"><td>${r.request}</td><td>${r.meter}</td><td>${tx(i <= done ? 'v.done' : 'v.wait')}</td></tr>`).join('');
+  $('#loop-body').innerHTML = body(tableRow);
+  $('#sum-body').innerHTML = body(tableRow);
+  $('#sheet-body').innerHTML = ROWS.map(r => `<tr><td>${r.request}</td><td>${r.meter}</td><td>${r.date} ${r.time}</td></tr>`).join('');
+}
+function clearForms() {
+  $$('[data-v]').forEach(e => { e.textContent = ''; delete e.dataset.key; });
+  $$('[data-show]').forEach(e => { if (e.dataset.t !== 'json' && e.dataset.t !== 'tiles') e.classList.remove('shown'); });
+  $$('.picked').forEach(e => e.classList.remove('picked'));
+}
+function showScreen(name) {
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
+  app.scrollTo(0, 0);
+}
+async function moveTo(el, token) {
+  // keep the target visible without scrolling the whole page
+  const a = app.getBoundingClientRect();
+  let r = el.getBoundingClientRect();
+  if (r.bottom > a.bottom - 10) app.scrollTop += r.bottom - a.bottom + 40;
+  if (r.right > a.right - 10 || r.left < a.left) app.scrollLeft += r.left - a.left - 40;
+  r = el.getBoundingClientRect();
+  const x = r.left - a.left + app.scrollLeft + Math.min(r.width / 2, 90);
+  const y = r.top - a.top + app.scrollTop + r.height / 2;
+  cursor.style.setProperty('--move', (0.55 / speed()) + 's');
+  cursor.style.transform = `translate(${x}px,${y}px)`;
+  await wait(reduced ? 80 : 650, token);
+  return [x, y];
+}
+// token === null applies the op instantly (used when jumping between phases)
+async function apply(o, token) {
+  const live = token !== null, el = o.id && target(o.id);
+  if (o.op === 'screen') { showScreen(o.value); if (live) await wait(450, token); }
+  else if (o.op === 'reset') clearForms();
+  else if (o.op === 'table') { tableRow = o.value; tables(); }
+  else if (o.op === 'show') { el.classList.add('shown'); if (live) await wait(500, token); }
+  else if (o.op === 'set') {
+    if (o.key) { el.dataset.key = o.key; el.textContent = tx(o.key); } else el.textContent = o.value;
+    if (live) await wait(250, token);
+  } else if (o.op === 'click') {
+    if (live) {
+      const [x, y] = await moveTo(el, token);
+      const rip = document.createElement('i'); rip.className = 'ripple';
+      rip.style.left = x + 'px'; rip.style.top = y + 'px'; app.append(rip);
+      setTimeout(() => rip.remove(), 600);
+      el.classList.add('pressed');
+      try { await wait(260, token); } finally { el.classList.remove('pressed'); }
+    }
+    if (o.id === 'yes' || o.id === 'tile-new') el.classList.add('picked');
+  } else if (o.op === 'type') {
+    if (!live) { el.textContent = o.value; return; }
+    await moveTo(el, token);
+    el.classList.add('typing'); el.textContent = '';
+    try { for (const ch of o.value) { el.textContent += ch; await wait(65, token); } await wait(200, token); }
+    finally { el.classList.remove('typing'); }
+  }
+}
+function render() {
+  const cur = steps[Math.min(pos, steps.length - 1)], ended = pos >= steps.length;
+  const list = steps.map((s, i) => ({s, i})).filter(x => x.s.row === cur.row && x.s.phase !== 'summary');
+  const flow = $('#flow');
+  flow.innerHTML = list.map(x => `<li class="${x.i < pos ? 'done' : x.i === pos ? 'now' : ''}"><b>${x.i + 1}</b><span>${tx(x.s.label)}</span></li>`).join('');
+  const now = flow.querySelector('.now') || (ended && flow.lastElementChild);
+  if (now) flow.scrollTop = now.offsetTop - flow.firstElementChild.offsetTop - flow.clientHeight / 3;
+  const at = PHASES.indexOf(cur.phase);
+  $$('#phases button').forEach((b, i) => {
+    b.textContent = tx('ph.' + PHASES[i]);
+    b.className = ended || i < at ? 'done' : i === at ? 'now' : '';
+    if (ended && i === at) b.className = 'now';
+  });
+  $('#status').textContent = ended ? tx('c.done') : `${tx('c.row')} ${cur.row + 1}/${ROWS.length}${cur.fast ? ' · ' + tx('c.fast') : ''}`;
+  $('#btn-play').textContent = tx(playing ? 'c.pause' : 'c.play');
+  $('#fill').style.width = (pos / steps.length * 100) + '%';
+}
+async function loop() {
+  if (busy) return;
+  busy = true;
+  const token = ++run;
+  try {
+    while (pos < steps.length && (playing || stepOnce)) {
+      render();
+      for (const o of steps[pos].ops) await apply(o, token);
+      await wait(300, token);
+      pos++;
+      if (stepOnce) { stepOnce = false; playing = false; }
+    }
+    if (pos >= steps.length) playing = false;
+    render();
+  } catch (e) { if (e !== STOP) throw e; }
+  finally { if (token === run) busy = false; }
+}
+function seek(index) {
+  run++; busy = false; stepOnce = false; tableRow = -1;
+  clearForms(); tables();
+  $$('[data-show]').forEach(e => e.classList.remove('shown'));
+  showScreen('sheet');
+  for (let i = 0; i < index; i++) for (const o of steps[i].ops) apply(o, null);
+  pos = index;
+  // preview the screen the next step opens on
+  const first = steps[pos]?.ops.find(o => o.op !== 'reset' && o.op !== 'table');
+  if (first?.op === 'screen') { steps[pos].ops.filter(o => o.op === 'table').forEach(o => apply(o, null)); showScreen(first.value); }
+  render();
+}
+function setLang(next) {
+  lang = next; document.documentElement.lang = next;
+  $$('[data-i]').forEach(e => e.textContent = tx(e.dataset.i));
+  $$('[data-key]').forEach(e => e.textContent = tx(e.dataset.key));
+  $('#btn-lang').textContent = next === 'th' ? 'EN' : 'ไทย';
+  tables(); render();
+}
+
+$('#phases').innerHTML = PHASES.map(() => '<li><button type="button"></button></li>').join('');
+$$('#phases button').forEach((b, i) => b.onclick = () => {
+  started = true; seek(steps.findIndex(s => s.phase === PHASES[i])); playing = true; render(); loop();
+});
+$('#btn-play').onclick = () => {
+  started = true;
+  if (pos >= steps.length) seek(0);
+  playing = !playing; stepOnce = false; render(); if (playing) loop();
+};
+$('#btn-step').onclick = () => {
+  started = true;
+  if (pos >= steps.length) seek(0);
+  playing = false; stepOnce = true; render(); loop();
+};
+$('#btn-skip').onclick = () => {
+  started = true;
+  const was = playing, cur = steps[pos];
+  if (!cur) return;
+  let n = steps.findIndex((s, i) => i > pos && (s.phase !== cur.phase || s.row !== cur.row));
+  if (n < 0) { seek(steps.length - 1); for (const o of steps[pos].ops) apply(o, null); pos = steps.length; playing = false; render(); return; }
+  seek(n); playing = was; render(); if (was) loop();
+};
+$('#btn-restart').onclick = () => { started = true; seek(0); playing = true; render(); loop(); };
+$('#btn-lang').onclick = () => setLang(lang === 'th' ? 'en' : 'th');
+
+seek(0);
+setLang('th');
+// auto-play once, the first time the demo is on screen
+new IntersectionObserver((entries, obs) => {
+  if (entries[0].isIntersecting) {
+    obs.disconnect();
+    if (!started) { started = true; playing = true; render(); loop(); }
+  }
+}, {threshold: 0.4}).observe($('.stage'));
+</script>
+</body>
+</html>
